@@ -1,0 +1,41 @@
+import os
+import re
+
+def update_file(file_path, pattern, new_value):
+    temp_path = file_path + ".tmp"
+
+    with open(file_path, "r") as src, open(temp_path, "w") as dst:
+        for line in src:
+            line = re.sub(pattern, new_value, line)
+            dst.write(line)
+
+    os.replace(temp_path, file_path)
+
+
+def main():
+    source_path = os.environ.get("SourcePath")
+    build_num = os.environ.get("BuildNum")
+
+    if not source_path or not build_num:
+        raise RuntimeError("SourcePath and BuildNum environment variables must be set")
+
+    base_dir = os.path.join(source_path, "develop", "global", "src")
+
+    sconstruct_path = os.path.join(base_dir, "SConstruct")
+    version_path = os.path.join(base_dir, "VERSION")
+
+    update_file(
+        sconstruct_path,
+        r"point=\d+",
+        "point=" + build_num
+    )
+
+    update_file(
+        version_path,
+        r"ADLMSDK_VERSION_POINT=\s*\d+",
+        "ADLMSDK_VERSION_POINT=" + build_num
+    )
+
+
+if __name__ == "__main__":
+    main()
